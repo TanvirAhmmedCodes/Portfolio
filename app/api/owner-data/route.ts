@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { skills } from "@/lib/config";
+import { isOwnerAuthenticated } from "@/lib/auth";
 import {
   getCustomData,
   saveCustomData,
@@ -12,16 +13,27 @@ import {
 } from "@/lib/store";
 
 export async function GET() {
+  const authenticated = await isOwnerAuthenticated();
+
   return NextResponse.json({
     personal: getEffectivePersonal(),
     achievements: getAllAchievements(),
     skills,
     projects: getAllManualProjects(),
-    messages: getAllMessages(),
+    // Private inbox messages are strictly gated to authenticated owner sessions
+    ...(authenticated ? { messages: getAllMessages() } : {}),
   });
 }
 
 export async function POST(request: Request) {
+  const authenticated = await isOwnerAuthenticated();
+  if (!authenticated) {
+    return NextResponse.json(
+      { error: "Unauthorized. Owner session required." },
+      { status: 401 },
+    );
+  }
+
   try {
     const body = await request.json();
     const { action, item, id, type, personal: updatedPersonal } = body;

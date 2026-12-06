@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { personal, skills } from "@/lib/config";
+import { personal } from "@/lib/config";
 import {
   Trophy,
-  Award,
   Code2,
   Plus,
   Trash2,
@@ -14,7 +13,6 @@ import {
   ShieldCheck,
   Lock,
   ArrowLeft,
-  Sparkles,
   Save,
   User,
   RefreshCw,
@@ -139,6 +137,26 @@ export default function OwnerAccess() {
     } catch (err) {
       console.error("Failed to load CMS data:", err);
     }
+  };
+
+  useEffect(() => {
+    fetch("/api/owner-auth")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.authenticated) {
+          setAuthenticated(true);
+          loadData();
+        } else if (data.configured === false) {
+          setError("OWNER_PASSWORD is not configured in server environment variables.");
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleLogout = async () => {
+    await fetch("/api/owner-auth", { method: "DELETE" }).catch(() => {});
+    setAuthenticated(false);
+    setPassword("");
   };
 
   const handleDeleteMessage = async (id: string) => {
@@ -399,7 +417,7 @@ export default function OwnerAccess() {
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
             <button
-              onClick={() => setAuthenticated(false)}
+              onClick={handleLogout}
               className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-mono transition-colors"
             >
               Lock CMS
