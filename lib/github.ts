@@ -1,43 +1,4 @@
-const GITHUB_API = "https://api.github.com";
 export const GITHUB_USERNAME = "TanvirAhmmedCodes";
-const CACHE_TTL = 5 * 60 * 1000;
-
-interface CacheEntry<T> {
-  data: T;
-  ts: number;
-}
-
-const cache = new Map<string, CacheEntry<unknown>>();
-
-async function fetchJSON<T>(url: string): Promise<T> {
-  const headers: Record<string, string> = {
-    Accept: "application/vnd.github+json",
-    "User-Agent": "tanvir-portfolio-app",
-  };
-  const token = process.env.GITHUB_TOKEN;
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  const res = await fetch(url, { headers, next: { revalidate: 300 } });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`GitHub API ${res.status}: ${text.slice(0, 100)}`);
-  }
-  return res.json() as T;
-}
-
-async function cached<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
-  const now = Date.now();
-  const hit = cache.get(key);
-  if (hit && now - hit.ts < CACHE_TTL) return hit.data as T;
-  try {
-    const data = await fetcher();
-    cache.set(key, { data, ts: now });
-    return data;
-  } catch (err) {
-    if (hit) return hit.data as T;
-    throw err;
-  }
-}
 
 export interface GithubUser {
   login: string;
@@ -84,28 +45,66 @@ export interface GithubEvent {
   created_at: string;
   payload?: {
     commits?: Array<{ message: string; sha: string }>;
+    action?: string;
+    ref?: string;
+    ref_type?: string;
   };
 }
 
-export async function getGithubUser(): Promise<GithubUser> {
-  return cached("user", () => fetchJSON<GithubUser>(`${GITHUB_API}/users/${GITHUB_USERNAME}`));
+export interface GithubSyncPayload {
+  user: GithubUser | null;
+  repos: GithubRepo[];
+  events: GithubEvent[];
+  syncedAt: string;
+  authenticated: boolean;
+  rateLimited: boolean;
+  error?: string;
 }
 
-export async function getRepos(): Promise<GithubRepo[]> {
-  const repos = await cached("repos", () =>
-    fetchJSON<GithubRepo[]>(
-      `${GITHUB_API}/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=100&type=owner`,
-    ),
-  );
-  return repos.filter((r) => !r.fork && !r.archived);
-}
+let clientPromise: Promise<GithubSyncPayload> | null = null;
+let clientCached: { data: GithubSyncPayload; ts: number } | null = null;
+const CLIENT_TTL = 60 * 1000;
 
-export async function getPublicEvents(): Promise<GithubEvent[]> {
-  try {
-    return await cached("events", () =>
-      fetchJSON<GithubEvent[]>(`${GITHUB_API}/users/${GITHUB_USERNAME}/events/public?per_page=10`),
-    );
-  } catch {
-    return [];
+export async function getGithubSnapshot(forceRefresh = false): Promise<GithubSyncPayload> {
+  const now = Date.now();
+  if (!forceRefresh && clientCached && now - clientCached.ts < CLIENT_TTL) {
+    return clientCached.data;
   }
+  if (!forceRefresh && clientPromise) {
+    return clientPromise;
+  }
+
+  const url = forceRefresh ? "/api/github?refresh=1" : "/api/github";
+  const req = fetch(url, { cache: forceRefresh ? "no-store" : "default" })
+    .then(async (res) => {
+      if (!res.ok) {
+        throw new Error(`GitHub proxy HTTP ${res.status}`);
+      }
+      const data = (await res.json()) as GithubSyncPayload;
+      clientCached = { data, ts: Date.now() };
+      return data;
+    })
+    .finally(() => {
+      clientPromise = null;
+    });
+
+  if (!forceRefresh) {
+    clientPromise = req;
+  }
+  return req;
+}
+
+export async function getGithubUser(forceRefresh = false): Promise<GithubUser | null> {
+  const snap = await getGithubSnapshot(forceRefresh);
+  return snap.user;
+}
+
+export async function getRepos(forceRefresh = false): Promise<GithubRepo[]> {
+  const snap = await getGithubSnapshot(forceRefresh);
+  return snap.repos;
+}
+
+export async function getPublicEvents(forceRefresh = false): Promise<GithubEvent[]> {
+  const snap = await getGithubSnapshot(forceRefresh);
+  return snap.events;
 }
