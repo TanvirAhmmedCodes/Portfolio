@@ -3,7 +3,7 @@ import { personal, seo } from "@/lib/config";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${personal.name} — Engineering Portfolio`,
+    name: `${personal.name} - Engineering Portfolio`,
     short_name: personal.brand,
     description: seo.description,
     start_url: "/",

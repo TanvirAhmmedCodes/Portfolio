@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { GithubRepo, getRepos } from "@/lib/github";
+import { GithubRepo, getRepos, formatRelativeTime } from "@/lib/github";
 import { manualProjects, Project } from "@/lib/projects";
 import { sound } from "@/lib/audio";
 import SpotlightCard from "@/components/ui/SpotlightCard";
@@ -18,8 +18,22 @@ import {
   Code2,
   ChevronDown,
   ChevronUp,
+  Clock,
 } from "lucide-react";
 import { GithubIcon } from "@/components/ui/BrandIcons";
+
+const LANG_COLORS: Record<string, string> = {
+  TypeScript: "#3178C6",
+  JavaScript: "#F7DF1E",
+  Python: "#3572A5",
+  "C++": "#F34B7D",
+  C: "#A8B9CC",
+  HTML: "#E34C26",
+  CSS: "#563D7C",
+  Markdown: "#00D9FF",
+};
+
+type SortMode = "curated" | "recent" | "stars";
 
 export default function Projects() {
   const [githubRepos, setGithubRepos] = useState<GithubRepo[]>([]);
@@ -27,6 +41,7 @@ export default function Projects() {
   const [customProjects, setCustomProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [sortMode, setSortMode] = useState<SortMode>("curated");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeModalProject, setActiveModalProject] = useState<Project | null>(null);
   const [showAll, setShowAll] = useState<boolean>(false);
@@ -81,29 +96,31 @@ export default function Projects() {
         githubData: gh,
         stars: gh?.stargazers_count ?? 0,
         forks: gh?.forks_count ?? 0,
-        updatedAt: gh?.updated_at,
+        pushedAt: gh?.pushed_at ?? gh?.updated_at,
       };
     });
 
+    // Automatically surface newly pushed public GitHub repos (like Portfolio)
     githubRepos.forEach((repo) => {
-      const exists = list.some((p) => p.repo.toLowerCase().endsWith(repo.name.toLowerCase()));
-      if (!exists && repo.name !== "TanvirAhmmedCodes") {
+      const exists = list.some((p) => p.repo.toLowerCase().endsWith(`/${repo.name.toLowerCase()}`));
+      if (!exists && repo.name.toLowerCase() !== "tanvirahmmedcodes") {
         list.push({
           id: repo.name,
           title: repo.name.replace(/[-_]/g, " "),
-          tagline: repo.description ?? "Public GitHub Repository",
-          description: repo.description ?? "Open source repository on GitHub by MD Tanvir Ahmmed.",
+          tagline: repo.description ?? "Live Synced GitHub Repository",
+          description: repo.description ?? "Open source repository synced automatically from GitHub.",
           repo: repo.html_url,
           demo: repo.homepage || undefined,
           language: repo.language ?? "Code",
           category: "Systems & Web",
-          tags: repo.topics?.length ? repo.topics : [repo.language ?? "Open Source"],
+          tags: repo.topics?.length ? repo.topics : [repo.language ?? "Open Source", "Live GitHub"],
           featured: false,
-          order: 99,
+          order: 50,
+          highlight: `Synced · ${formatRelativeTime(repo.pushed_at)}`,
           githubData: repo,
           stars: repo.stargazers_count,
           forks: repo.forks_count,
-          updatedAt: repo.updated_at,
+          pushedAt: repo.pushed_at,
         });
       }
     });
@@ -125,19 +142,27 @@ export default function Projects() {
       return matchCat && matchSearch;
     });
 
-    return list.sort((a, b) => {
+    return [...list].sort((a, b) => {
+      if (sortMode === "recent") {
+        const ta = a.pushedAt ? new Date(a.pushedAt).getTime() : 0;
+        const tb = b.pushedAt ? new Date(b.pushedAt).getTime() : 0;
+        return tb - ta;
+      }
+      if (sortMode === "stars") {
+        if ((b.stars ?? 0) !== (a.stars ?? 0)) return (b.stars ?? 0) - (a.stars ?? 0);
+      }
       if (a.featured && !b.featured) return -1;
       if (!a.featured && b.featured) return 1;
       return (a.order ?? 99) - (b.order ?? 99);
     });
-  }, [allProjects, selectedCategory, searchQuery]);
+  }, [allProjects, selectedCategory, searchQuery, sortMode]);
 
   const displayedProjects = useMemo(() => {
-    if (showAll || searchQuery.trim() !== "") {
+    if (showAll || searchQuery.trim() !== "" || sortMode === "recent") {
       return filteredProjects;
     }
     return filteredProjects.slice(0, INITIAL_VISIBLE_COUNT);
-  }, [filteredProjects, showAll, searchQuery]);
+  }, [filteredProjects, showAll, searchQuery, sortMode]);
 
   return (
     <section id="projects" className="relative bg-[#08090B] py-28 md:py-36 overflow-hidden">
@@ -154,9 +179,9 @@ export default function Projects() {
             </h2>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <span className="font-mono text-xs text-white/50 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00D9FF]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#00D9FF] animate-pulse" />
               <span>
                 {loading ? "Syncing Repositories..." : `${filteredProjects.length} Verified Repositories`}
               </span>
@@ -174,8 +199,8 @@ export default function Projects() {
           </div>
         </div>
 
-        {/* Filter Controls & Search */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-12">
+        {/* Filter Controls, Sort Mode & Search */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5 mb-12">
           <div className="flex flex-wrap items-center gap-2">
             {categories.map((cat) => (
               <button
@@ -195,25 +220,54 @@ export default function Projects() {
             ))}
           </div>
 
-          <div className="relative min-w-[280px]">
-            <input
-              type="text"
-              aria-label="Search projects, tags, or technologies"
-              placeholder="Search projects, tags, tech..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2.5 pl-10 pr-9 rounded-full bg-[#111418] border border-white/10 text-xs font-mono text-white placeholder-white/40 focus:outline-none focus:border-[#00D9FF] transition-colors"
-            />
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear search"
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white text-xs"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Sort Switcher */}
+            <div className="inline-flex items-center rounded-full bg-[#111418] border border-white/10 p-1">
+              {(
+                [
+                  { id: "curated", label: "Curated" },
+                  { id: "recent", label: "Latest Pushed" },
+                  { id: "stars", label: "Top Starred" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  onClick={() => {
+                    sound.playClick();
+                    setSortMode(opt.id);
+                  }}
+                  className={`px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider transition-all cursor-pointer ${
+                    sortMode === opt.id
+                      ? "bg-[#00D9FF]/15 text-[#00D9FF] font-bold border border-[#00D9FF]/35"
+                      : "text-white/50 hover:text-white"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Search Input */}
+            <div className="relative min-w-[250px] flex-1 sm:flex-none">
+              <input
+                type="text"
+                aria-label="Search projects, tags, or technologies"
+                placeholder="Search projects, tags, tech..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full px-4 py-2.5 pl-10 pr-9 rounded-full bg-[#111418] border border-white/10 text-xs font-mono text-white placeholder-white/40 focus:outline-none focus:border-[#00D9FF] transition-colors"
+              />
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white text-xs"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -223,6 +277,7 @@ export default function Projects() {
             const indexStr = (index + 1).toString().padStart(2, "0");
             const stars = project.githubData?.stargazers_count ?? project.stars ?? 0;
             const forks = project.githubData?.forks_count ?? 0;
+            const langColor = LANG_COLORS[project.language] || "#00D9FF";
 
             return (
               <motion.div
@@ -233,15 +288,23 @@ export default function Projects() {
                 transition={{ duration: 0.45, delay: (index % 3) * 0.07 }}
                 className="h-full"
               >
-                <SpotlightCard className="group h-full rounded-2xl bg-[#111418] border border-white/[0.08] hover:border-[#00D9FF]/45 transition-all duration-300 flex flex-col justify-between hover:shadow-[0_14px_40px_rgba(0,217,255,0.1)]">
+                <SpotlightCard className="group h-full rounded-2xl bg-[#111418] border border-white/[0.08] hover:border-[#00D9FF]/50 transition-all duration-300 flex flex-col justify-between hover:shadow-[0_16px_45px_rgba(0,217,255,0.12)]">
                   <div className="p-6 pb-0">
                     <div className="flex items-center justify-between mb-4">
                       <span className="font-display font-black text-2xl text-[#00D9FF] group-hover:scale-105 transition-transform">
                         {indexStr}
                       </span>
-                      <span className="px-3 py-1 rounded-full bg-[#08090B] border border-white/10 font-mono text-[10px] text-white/70 uppercase tracking-widest">
-                        {project.category}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {project.pushedAt && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/10 font-mono text-[10px] text-white/55">
+                            <Clock className="w-2.5 h-2.5 text-[#00D9FF]" />
+                            {formatRelativeTime(project.pushedAt)}
+                          </span>
+                        )}
+                        <span className="px-3 py-1 rounded-full bg-[#08090B] border border-white/10 font-mono text-[10px] text-white/70 uppercase tracking-widest">
+                          {project.category}
+                        </span>
+                      </div>
                     </div>
 
                     {project.highlight && (
@@ -276,8 +339,11 @@ export default function Projects() {
 
                   <div className="px-6 py-4 bg-[#08090B]/60 border-t border-white/5 flex items-center justify-between text-xs font-mono">
                     <div className="flex items-center gap-3 text-white/50">
-                      <span className="flex items-center gap-1.5 text-white/70 font-semibold">
-                        <span className="w-2 h-2 rounded-full bg-[#00D9FF]" />
+                      <span className="flex items-center gap-1.5 text-white/75 font-semibold">
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: langColor, boxShadow: `0 0 8px ${langColor}` }}
+                        />
                         {project.language}
                       </span>
 
@@ -345,7 +411,7 @@ export default function Projects() {
         </div>
 
         {/* View All / Show Less Toggle */}
-        {filteredProjects.length > INITIAL_VISIBLE_COUNT && searchQuery.trim() === "" && (
+        {filteredProjects.length > INITIAL_VISIBLE_COUNT && searchQuery.trim() === "" && sortMode !== "recent" && (
           <div className="mt-14 flex flex-col items-center justify-center">
             <button
               onClick={() => {

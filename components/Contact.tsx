@@ -130,7 +130,7 @@ export default function Contact() {
             </h2>
           </div>
           <p className="font-mono text-xs text-white/50 max-w-sm">
-            Whether it&apos;s an ambitious hackathon team, open-source AI project, or software architecture discussion — let&apos;s connect.
+            Whether it&apos;s an ambitious hackathon team, open-source AI project, or software architecture discussion - let&apos;s connect.
           </p>
         </div>
 

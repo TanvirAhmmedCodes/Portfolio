@@ -25,7 +25,7 @@ class SoundManager {
     }
   }
 
-  // Pre-fetch audio via pure JSON API (100% IDM-proof — IDM NEVER intercepts JSON!)
+  // Pre-fetch audio via pure JSON API (100% IDM-proof - IDM NEVER intercepts JSON!)
   private prefetchAudio(): Promise<Uint8Array | null> {
     if (this.rawBytes) return Promise.resolve(this.rawBytes);
     if (this.fetchPromise) return this.fetchPromise;

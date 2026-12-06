@@ -2,12 +2,11 @@
 
 import { motion } from "motion/react";
 import { usePersonal } from "@/lib/usePersonal";
-import { sound } from "@/lib/audio";
 import SpotlightCard from "@/components/ui/SpotlightCard";
+import EngineeringCard3D from "@/components/ui/EngineeringCard3D";
 import {
   GraduationCap,
   Sparkles,
-  ArrowUpRight,
   BookOpen,
   Code2,
   Trophy,
@@ -157,7 +156,7 @@ export default function About() {
             </SpotlightCard>
           </motion.div>
 
-          {/* COLUMN 3: Editorial Philosophy Card (3 cols) */}
+          {/* COLUMN 3: 3D Holographic Engineering ID Pass & Philosophy Card (3 cols) */}
           <motion.div
             initial={{ opacity: 0, y: 28 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -165,42 +164,7 @@ export default function About() {
             transition={{ duration: 0.55, delay: 0.2 }}
             className="lg:col-span-3"
           >
-            <SpotlightCard className="h-full rounded-2xl bg-gradient-to-b from-[#111418] via-[#0d1620] to-[#08090B] border border-[#00D9FF]/30 p-8 flex flex-col justify-between shadow-[0_10px_40px_rgba(0,217,255,0.08)]">
-              <div>
-                <div className="font-serif text-5xl text-[#00D9FF]/80 leading-none mb-6">
-                  &ldquo;
-                </div>
-
-                <blockquote className="space-y-4">
-                  <p className="font-serif italic text-xl text-white leading-relaxed whitespace-pre-line">
-                    {personal.tagline}
-                  </p>
-                  <p className="text-sm text-[#A7ABB3] font-light leading-relaxed">
-                    &ldquo;{personal.secondaryTagline || "I believe technology should not only solve problems but also make the world a better place."}&rdquo;
-                  </p>
-                </blockquote>
-              </div>
-
-              <div className="pt-8 border-t border-white/10 mt-8">
-                <div className="font-serif italic text-2xl text-white font-medium mb-1">
-                  {personal.name}
-                </div>
-                <div className="font-mono text-[10px] text-[#00D9FF] uppercase tracking-widest">
-                  {personal.brand} {"//"} BANGLADESH
-                </div>
-
-                <div className="mt-6">
-                  <a
-                    href="#contact"
-                    onClick={() => sound.playClick()}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-md bg-[#00D9FF] text-[#08090B] font-display font-bold text-xs uppercase tracking-wider hover:bg-[#38e1ff] transition-colors"
-                  >
-                    <span>Connect With Me</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              </div>
-            </SpotlightCard>
+            <EngineeringCard3D />
           </motion.div>
         </div>
       </div>

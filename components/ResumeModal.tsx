@@ -197,7 +197,7 @@ export default function ResumeModal({ open, onClose }: ResumeModalProps) {
                     <div key={ach.id} className="flex flex-col sm:flex-row sm:items-start justify-between gap-1">
                       <div>
                         <div className="font-display font-bold text-sm text-white">
-                          {ach.title} — {ach.event}
+                          {ach.title} - {ach.event}
                         </div>
                         <div className="font-mono text-[11px] text-white/50">
                           {ach.organizer} · Project: {ach.project}

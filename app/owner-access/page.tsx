@@ -91,7 +91,7 @@ export default function OwnerAccess() {
     event: "",
     organizer: "",
     project: "",
-    year: "2025",
+    year: "2026",
     badge: "Hackathon Award",
     reward: "Certificate & Award",
     category: "Smart Solutions",
@@ -145,7 +145,7 @@ export default function OwnerAccess() {
       .then((data) => {
         if (data.authenticated) {
           setAuthenticated(true);
-          loadData();
+          void loadData();
         } else if (data.configured === false) {
           setError("OWNER_PASSWORD is not configured in server environment variables.");
         }
