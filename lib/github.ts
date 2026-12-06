@@ -63,7 +63,7 @@ export interface GithubSyncPayload {
 
 let clientPromise: Promise<GithubSyncPayload> | null = null;
 let clientCached: { data: GithubSyncPayload; ts: number } | null = null;
-const CLIENT_TTL = 60 * 1000;
+const CLIENT_TTL = 45 * 1000;
 
 export async function getGithubSnapshot(forceRefresh = false): Promise<GithubSyncPayload> {
   const now = Date.now();
@@ -74,7 +74,7 @@ export async function getGithubSnapshot(forceRefresh = false): Promise<GithubSyn
     return clientPromise;
   }
 
-  const url = forceRefresh ? "/api/github?refresh=1" : "/api/github";
+  const url = forceRefresh ? `/api/github?refresh=1&t=${now}` : "/api/github";
   const req = fetch(url, { cache: forceRefresh ? "no-store" : "default" })
     .then(async (res) => {
       if (!res.ok) {
@@ -107,4 +107,19 @@ export async function getRepos(forceRefresh = false): Promise<GithubRepo[]> {
 export async function getPublicEvents(forceRefresh = false): Promise<GithubEvent[]> {
   const snap = await getGithubSnapshot(forceRefresh);
   return snap.events;
+}
+
+export function formatRelativeTime(isoDate: string): string {
+  const ts = new Date(isoDate).getTime();
+  if (Number.isNaN(ts)) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return "Just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDays = Math.floor(diffHr / 24);
+  if (diffDays < 30) return `${diffDays}d ago`;
+  const diffMonths = Math.floor(diffDays / 30);
+  return `${diffMonths}mo ago`;
 }

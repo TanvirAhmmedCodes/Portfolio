@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { GITHUB_USERNAME, type GithubEvent, type GithubRepo, type GithubUser } from "@/lib/github";
 
 const GITHUB_API = "https://api.github.com";
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_TTL_MS = 60 * 1000; // 60s fresh cache for rapid sync
 
 interface GithubSnapshot {
   user: GithubUser | null;
@@ -49,26 +49,30 @@ export async function GET(request: Request) {
 
   if (!forceRefresh && cachedSnapshot && now - cachedSnapshot.ts < CACHE_TTL_MS) {
     return NextResponse.json(cachedSnapshot.data, {
-      headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" },
+      headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" },
     });
   }
 
   try {
+    // Use sort=pushed so newly pushed repos (e.g. Portfolio) immediately appear first
     const [userRes, reposRes, eventsRes] = await Promise.all([
       ghFetch<GithubUser>(`/users/${GITHUB_USERNAME}`),
-      ghFetch<GithubRepo[]>(`/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=100&type=owner`),
-      ghFetch<GithubEvent[]>(`/users/${GITHUB_USERNAME}/events/public?per_page=15`),
+      ghFetch<GithubRepo[]>(`/users/${GITHUB_USERNAME}/repos?sort=pushed&direction=desc&per_page=100&type=owner`),
+      ghFetch<GithubEvent[]>(`/users/${GITHUB_USERNAME}/events/public?per_page=20`),
     ]);
 
     const rateLimited = userRes.rateLimited || reposRes.rateLimited || eventsRes.rateLimited;
-    const repos = (reposRes.data ?? []).filter((r) => !r.fork && !r.archived);
+    const repos = (reposRes.data ?? [])
+      .filter((r) => !r.fork && !r.archived)
+      .sort((a, b) => new Date(b.pushed_at).getTime() - new Date(a.pushed_at).getTime());
 
     const snapshot: GithubSnapshot = {
       user: userRes.data ?? cachedSnapshot?.data.user ?? null,
       repos: repos.length > 0 ? repos : (cachedSnapshot?.data.repos ?? []),
-      events: (eventsRes.data && eventsRes.data.length > 0)
-        ? eventsRes.data
-        : (cachedSnapshot?.data.events ?? []),
+      events:
+        eventsRes.data && eventsRes.data.length > 0
+          ? eventsRes.data
+          : (cachedSnapshot?.data.events ?? []),
       syncedAt: new Date().toISOString(),
       authenticated: Boolean(process.env.GITHUB_TOKEN?.trim()),
       rateLimited,
@@ -87,8 +91,8 @@ export async function GET(request: Request) {
     return NextResponse.json(snapshot, {
       headers: {
         "Cache-Control": forceRefresh
-          ? "no-store"
-          : "public, s-maxage=300, stale-while-revalidate=600",
+          ? "no-store, max-age=0"
+          : "public, s-maxage=60, stale-while-revalidate=120",
       },
     });
   } catch (err) {

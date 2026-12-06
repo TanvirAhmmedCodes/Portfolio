@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
   getGithubSnapshot,
+  formatRelativeTime,
   GithubUser,
   GithubRepo,
   GithubEvent,
@@ -21,6 +22,7 @@ import {
   Layers,
   ArrowUpRight,
   AlertTriangle,
+  Clock,
 } from "lucide-react";
 import { GithubIcon } from "@/components/ui/BrandIcons";
 
@@ -33,67 +35,50 @@ export default function GithubActivity() {
   const [authenticated, setAuthenticated] = useState(false);
   const [syncWarning, setSyncWarning] = useState<string>("");
   const [lastSyncTime, setLastSyncTime] = useState<string>("Syncing...");
+  const [feedTab, setFeedTab] = useState<"repos" | "events">("repos");
 
-  const fetchData = async (isManualRefresh = false) => {
-    if (isManualRefresh) setRefreshing(true);
-    else setLoading(true);
-
-    try {
-      const snap = await getGithubSnapshot(isManualRefresh);
-      setUser(snap.user);
-      setRepos(snap.repos);
-      setEvents(snap.events);
-      setAuthenticated(snap.authenticated);
-      setSyncWarning(snap.error || "");
-      setLastSyncTime(
-        new Date(snap.syncedAt).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-      );
-    } catch {
-      setSyncWarning("Unable to reach GitHub telemetry endpoint.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  const applySnapshot = (snap: Awaited<ReturnType<typeof getGithubSnapshot>>) => {
+    setUser(snap.user);
+    setRepos(snap.repos);
+    setEvents(snap.events);
+    setAuthenticated(snap.authenticated);
+    setSyncWarning(snap.error || "");
+    setLastSyncTime(
+      new Date(snap.syncedAt).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    );
   };
 
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
     getGithubSnapshot(false)
       .then((snap) => {
-        if (cancelled) return;
-        setUser(snap.user);
-        setRepos(snap.repos);
-        setEvents(snap.events);
-        setAuthenticated(snap.authenticated);
-        setSyncWarning(snap.error || "");
-        setLastSyncTime(
-          new Date(snap.syncedAt).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-        );
+        if (active) applySnapshot(snap);
       })
       .catch(() => {
-        if (!cancelled) {
-          setSyncWarning("Unable to reach GitHub telemetry endpoint.");
-        }
+        if (active) setSyncWarning("Unable to reach GitHub telemetry endpoint.");
       })
       .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       });
     return () => {
-      cancelled = true;
+      active = false;
     };
   }, []);
 
-  const handleManualSync = () => {
+  const handleManualSync = async () => {
     sound.playClick();
-    fetchData(true);
+    setRefreshing(true);
+    try {
+      const snap = await getGithubSnapshot(true);
+      applySnapshot(snap);
+    } catch {
+      setSyncWarning("Unable to reach GitHub telemetry endpoint.");
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const languageStats = repos.reduce((acc: Record<string, number>, r) => {
@@ -249,7 +234,7 @@ export default function GithubActivity() {
 
                   <div className="p-3.5 rounded-xl bg-[#08090B] border border-white/5">
                     <div className="font-display font-black text-2xl text-[#00D9FF]">
-                      {loading ? "..." : user?.followers ?? "—"}
+                      {loading ? "..." : user?.followers ?? "-"}
                     </div>
                     <div className="font-mono text-[10px] text-white/40 uppercase mt-1">Followers</div>
                   </div>
@@ -272,7 +257,7 @@ export default function GithubActivity() {
             </SpotlightCard>
           </motion.div>
 
-          {/* 2. RECENT CODE EVENTS / AUDIT STREAM (5 cols) */}
+          {/* 2. LATEST PUSHED REPOS & AUDIT STREAM (5 cols) */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -282,22 +267,94 @@ export default function GithubActivity() {
           >
             <SpotlightCard className="h-full rounded-2xl bg-[#111418] border border-white/[0.08] p-8 flex flex-col justify-between hover:border-[#00D9FF]/35 transition-colors shadow-lg">
               <div>
-                <div className="font-mono text-[10px] text-[#00D9FF] uppercase tracking-[0.25em] mb-6 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between gap-3 mb-6">
+                  <div className="font-mono text-[10px] text-[#00D9FF] uppercase tracking-[0.2em] flex items-center gap-1.5">
                     <GitCommit className="w-3.5 h-3.5" />
-                    <span>RECENT PUSH TELEMETRY</span>
-                  </span>
-                  <span className="text-white/40">Verified Audit Stream</span>
+                    <span>{feedTab === "repos" ? "LATEST PUSHED REPOS" : "RECENT PUSH EVENTS"}</span>
+                  </div>
+
+                  <div className="inline-flex rounded-full bg-[#08090B] border border-white/10 p-0.5 text-[10px] font-mono">
+                    <button
+                      onClick={() => {
+                        sound.playClick();
+                        setFeedTab("repos");
+                      }}
+                      className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                        feedTab === "repos"
+                          ? "bg-[#00D9FF]/20 text-[#00D9FF] font-bold"
+                          : "text-white/50 hover:text-white"
+                      }`}
+                    >
+                      Repos
+                    </button>
+                    <button
+                      onClick={() => {
+                        sound.playClick();
+                        setFeedTab("events");
+                      }}
+                      className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                        feedTab === "events"
+                          ? "bg-[#00D9FF]/20 text-[#00D9FF] font-bold"
+                          : "text-white/50 hover:text-white"
+                      }`}
+                    >
+                      Events
+                    </button>
+                  </div>
                 </div>
 
-                <div className="space-y-3.5">
-                  {events.length > 0 ? (
+                <div className="space-y-3">
+                  {loading ? (
+                    <div className="space-y-3">
+                      {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className="h-16 rounded-xl bg-[#08090B] animate-pulse" />
+                      ))}
+                    </div>
+                  ) : feedTab === "repos" ? (
+                    repos.length > 0 ? (
+                      repos.slice(0, 4).map((repo, idx) => (
+                        <a
+                          key={repo.id}
+                          href={repo.html_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => sound.playClick()}
+                          className="p-3.5 rounded-xl bg-[#08090B] border border-white/5 hover:border-[#00D9FF]/35 flex items-start justify-between gap-4 transition-colors group block"
+                        >
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  idx === 0 ? "bg-emerald-400 animate-pulse" : "bg-[#00D9FF]"
+                                }`}
+                              />
+                              <span className="font-mono text-xs font-bold text-white group-hover:text-[#00D9FF] transition-colors truncate">
+                                {repo.name}
+                              </span>
+                              {idx === 0 && (
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono text-[9px] uppercase">
+                                  Latest
+                                </span>
+                              )}
+                            </div>
+                            <p className="font-mono text-[11px] text-[#A7ABB3] line-clamp-1">
+                              {repo.description || `${repo.language || "Repository"} · Updated on GitHub`}
+                            </p>
+                          </div>
+                          <span className="font-mono text-[10px] text-white/40 whitespace-nowrap pt-0.5 flex items-center gap-1">
+                            <Clock className="w-2.5 h-2.5 text-[#00D9FF]" />
+                            {formatRelativeTime(repo.pushed_at)}
+                          </span>
+                        </a>
+                      ))
+                    ) : (
+                      <div className="py-10 text-center text-xs font-mono text-white/40">
+                        No public repositories returned yet.
+                      </div>
+                    )
+                  ) : events.length > 0 ? (
                     events.slice(0, 4).map((evt) => {
                       const repoName = evt.repo.name.split("/").pop();
-                      const dateFormatted = new Date(evt.created_at).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                      });
                       const commitMsg =
                         evt.payload?.commits?.[0]?.message ||
                         (evt.type === "CreateEvent"
@@ -325,21 +382,15 @@ export default function GithubActivity() {
                               {commitMsg}
                             </p>
                           </div>
-                          <span className="font-mono text-[10px] text-white/30 whitespace-nowrap pt-0.5">
-                            {dateFormatted}
+                          <span className="font-mono text-[10px] text-white/40 whitespace-nowrap pt-0.5">
+                            {formatRelativeTime(evt.created_at)}
                           </span>
                         </div>
                       );
                     })
-                  ) : loading ? (
-                    <div className="space-y-3">
-                      {[1, 2, 3].map((i) => (
-                        <div key={i} className="h-16 rounded-xl bg-[#08090B] animate-pulse" />
-                      ))}
-                    </div>
                   ) : (
                     <div className="py-10 text-center text-xs font-mono text-white/40">
-                      No recent public push events returned. Check back shortly.
+                      No recent public push events returned.
                     </div>
                   )}
                 </div>
@@ -347,7 +398,7 @@ export default function GithubActivity() {
 
               <div className="pt-6 border-t border-white/5 font-mono text-[11px] text-white/40 flex items-center justify-between">
                 <span>Last Synced: {lastSyncTime}</span>
-                <span className="text-[#00D9FF]">Server-Proxied Stream</span>
+                <span className="text-[#00D9FF]">60s Auto-Refresh Proxy</span>
               </div>
             </SpotlightCard>
           </motion.div>
