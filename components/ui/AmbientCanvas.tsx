@@ -48,7 +48,7 @@ export default function AmbientCanvas() {
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const count = Math.min(52, Math.max(20, Math.floor((width * height) / 34000)));
+      const count = Math.min(56, Math.max(22, Math.floor((width * height) / 32000)));
       particles = Array.from({ length: count }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
@@ -88,8 +88,8 @@ export default function AmbientCanvas() {
 
       ctx.clearRect(0, 0, width, height);
       const isDark = themeRef.current === "dark";
-      const nodeColor = isDark ? "rgba(0, 217, 255, 0.35)" : "rgba(2, 132, 199, 0.28)";
-      const maxDist = 135;
+      const nodeColor = isDark ? "rgba(0, 217, 255, 0.36)" : "rgba(2, 132, 199, 0.28)";
+      const maxDist = 140;
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -103,9 +103,9 @@ export default function AmbientCanvas() {
           const dx = mouse.x - p.x;
           const dy = mouse.y - p.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < 170 && dist > 1) {
-            p.x += (dx / dist) * 0.25;
-            p.y += (dy / dist) * 0.25;
+          if (dist < 180 && dist > 1) {
+            p.x += (dx / dist) * 0.28;
+            p.y += (dy / dist) * 0.28;
           }
         }
 
@@ -120,7 +120,7 @@ export default function AmbientCanvas() {
           const dy = p.y - q.y;
           const dist = Math.hypot(dx, dy);
           if (dist < maxDist) {
-            const alpha = (1 - dist / maxDist) * (isDark ? 0.14 : 0.1);
+            const alpha = (1 - dist / maxDist) * (isDark ? 0.15 : 0.1);
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(q.x, q.y);
