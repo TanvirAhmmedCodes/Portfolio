@@ -1,42 +1,50 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Volume2, Sparkles } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import { Volume2, Sparkles, X } from "lucide-react";
 import { sound } from "@/lib/audio";
 
 export default function AudioExperiencePrompt() {
   const [visible, setVisible] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const checkState = (enabled: boolean, isPlaying: boolean) => {
-      if (enabled && !isPlaying) {
-        const timer = setTimeout(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const unsubscribe = sound.subscribe((enabled, isPlaying) => {
+      if (timer) clearTimeout(timer);
+      if (enabled && !isPlaying && !dismissed) {
+        timer = setTimeout(() => {
           if (!sound.isPlaying() && sound.isEnabled()) {
             setVisible(true);
           }
-        }, 700);
-        return () => clearTimeout(timer);
+        }, 900);
       } else {
         setVisible(false);
       }
-    };
-
-    const unsubscribe = sound.subscribe((enabled, isPlaying) => {
-      checkState(enabled, isPlaying);
     });
 
-    return () => unsubscribe();
-  }, []);
+    return () => {
+      if (timer) clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [dismissed]);
 
   const handleStart = () => {
     sound.handleUserSoundClick();
     setVisible(false);
   };
 
+  const handleDismiss = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDismissed(true);
+    setVisible(false);
+  };
+
   return (
     <AnimatePresence>
-      {visible && (
+      {visible && !dismissed && (
         <motion.div
           initial={{ opacity: 0, y: 25, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -46,6 +54,12 @@ export default function AudioExperiencePrompt() {
         >
           <div
             onClick={handleStart}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleStart();
+              }
+            }}
             role="button"
             tabIndex={0}
             className="flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-[#08090B]/95 border border-[#00D9FF]/40 text-[#F2F1ED] backdrop-blur-xl shadow-[0_0_30px_rgba(0,217,255,0.25)] hover:border-[#00D9FF] hover:shadow-[0_0_35px_rgba(0,217,255,0.4)] transition-all cursor-pointer group"
@@ -62,10 +76,17 @@ export default function AudioExperiencePrompt() {
                 Click anywhere or tap here to enable ambient sound
               </span>
             </div>
+            <button
+              type="button"
+              onClick={handleDismiss}
+              aria-label="Dismiss audio prompt"
+              className="p-1 rounded-lg text-white/40 hover:text-white transition-colors shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </motion.div>
       )}
     </AnimatePresence>
   );
 }
-

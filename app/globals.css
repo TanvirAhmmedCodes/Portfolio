@@ -1,12 +1,30 @@
 @import "tailwindcss";
 
-:root {
+:root,
+html.dark {
   --background: #08090B;
   --foreground: #F2F1ED;
   --accent: #00D9FF;
+  --accent-strong: #38E1FF;
   --secondary: #111418;
   --surface: #1A1D22;
+  --surface-elevated: rgba(17, 20, 24, 0.78);
+  --border-subtle: rgba(255, 255, 255, 0.08);
   --text-secondary: #A7ABB3;
+  color-scheme: dark;
+}
+
+html.light {
+  --background: #F4F7FB;
+  --foreground: #0D1321;
+  --accent: #0284C7;
+  --accent-strong: #0369A1;
+  --secondary: #FFFFFF;
+  --surface: #E9EFF7;
+  --surface-elevated: rgba(255, 255, 255, 0.86);
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --text-secondary: #475569;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -24,8 +42,8 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: #08090B;
-  color: #F2F1ED;
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 body {
@@ -33,6 +51,62 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   overflow-x: hidden;
+  transition: background-color 250ms ease, color 250ms ease;
+}
+
+/* Light theme surface adaptation for components using dark utility classes */
+html.light main,
+html.light section,
+html.light footer {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+html.light .bg-\[\#08090B\],
+html.light .bg-\[\#08090B\]\/94,
+html.light .bg-\[\#08090B\]\/90,
+html.light .bg-\[\#08090B\]\/95,
+html.light .bg-\[\#08090B\]\/98 {
+  background-color: rgba(244, 247, 251, 0.94);
+}
+
+html.light .bg-\[\#111418\],
+html.light .bg-\[\#111418\]\/70,
+html.light .bg-\[\#111418\]\/80,
+html.light .bg-\[\#0c0e12\] {
+  background-color: #FFFFFF;
+}
+
+html.light .text-white,
+html.light .text-\[\#F2F1ED\] {
+  color: #0F172A;
+}
+
+html.light .text-white\/80,
+html.light .text-white\/70,
+html.light .text-white\/60,
+html.light .text-white\/50,
+html.light .text-white\/40,
+html.light .text-\[\#A7ABB3\] {
+  color: #475569;
+}
+
+html.light .border-white\/\[0\.08\],
+html.light .border-white\/10,
+html.light .border-white\/15,
+html.light .border-white\/5 {
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+/* Keep hero portrait overlay readable even in light mode */
+html.light .hero-cinematic-stage,
+html.light .hero-cinematic-stage .text-white {
+  color: #F2F1ED;
+}
+html.light .hero-cinematic-stage .text-\[\#A7ABB3\],
+html.light .hero-cinematic-stage .text-white\/80,
+html.light .hero-cinematic-stage .text-white\/50 {
+  color: #CBD5E1;
 }
 
 /* Custom scrollbar */
@@ -40,14 +114,14 @@ body {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #08090B;
+  background: var(--background);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1A1D22;
+  background: var(--surface);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #00D9FF;
+  background: var(--accent);
 }
 
 /* Selection */
@@ -56,12 +130,27 @@ body {
   color: #08090B;
 }
 
+/* Keyboard focus ring */
+:focus-visible {
+  outline: 2px solid #00D9FF;
+  outline-offset: 2px;
+}
+
 @keyframes soundwave {
   0%, 100% {
     height: 3px;
   }
   50% {
     height: 14px;
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
   }
 }
 
@@ -77,6 +166,47 @@ body {
     text-shadow: 0 0 24px rgba(0, 217, 255, 0.45);
   }
   .border-glow {
-    box-shadow: 0 0 15px rgba(0, 217, 255, 0.15);
+    box-shadow: 0 0 18px rgba(0, 217, 255, 0.16);
+  }
+  .glass-panel {
+    background: var(--surface-elevated);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-subtle);
+  }
+}
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Clean print layout for CV modal */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-cv,
+  #printable-cv * {
+    visibility: visible;
+  }
+  #printable-cv {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    border: none !important;
   }
 }

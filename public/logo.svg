@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" fill="none" role="img" aria-label="TANVIR Monogram Logo">
+  <defs>
+    <linearGradient id="ta-cyan-main" x1="18" y1="22" x2="335" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38F2FF"/>
+      <stop offset="48%" stop-color="#00D9FF"/>
+      <stop offset="100%" stop-color="#1D63ED"/>
+    </linearGradient>
+    <linearGradient id="ta-cyan-bright" x1="28" y1="18" x2="210" y2="195" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A8FAFF"/>
+      <stop offset="55%" stop-color="#00D9FF"/>
+      <stop offset="100%" stop-color="#0B74DE"/>
+    </linearGradient>
+    <linearGradient id="ta-deep-facet" x1="40" y1="50" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E4A8A"/>
+      <stop offset="100%" stop-color="#08244D"/>
+    </linearGradient>
+    <linearGradient id="ta-silver" x1="170" y1="30" x2="275" y2="215" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6FBFF"/>
+      <stop offset="50%" stop-color="#7CEEFF"/>
+      <stop offset="100%" stop-color="#1A5FD6"/>
+    </linearGradient>
+    <filter id="ta-glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#00D9FF" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#ta-glow)">
+    <!-- T Top Left Wing (Beveled Geometric Bar) -->
+    <polygon points="44,24 198,24 166,72 16,72" fill="url(#ta-cyan-bright)"/>
+    <polygon points="16,72 166,72 156,84 26,84" fill="url(#ta-deep-facet)"/>
+    <polygon points="44,24 198,24 191,33 50,33" fill="#C9FDFF" opacity="0.55"/>
+
+    <!-- T Right Crossbar & Diagonal Stem -->
+    <polygon points="212,24 266,24 236,72 182,72" fill="url(#ta-cyan-main)"/>
+    <polygon points="182,72 236,72 226,84 174,84" fill="url(#ta-deep-facet)"/>
+
+    <!-- T Vertical-Slanted Core Stem -->
+    <polygon points="166,72 204,72 128,218 90,218" fill="url(#ta-cyan-main)"/>
+    <polygon points="166,72 182,72 108,218 90,218" fill="url(#ta-cyan-bright)" opacity="0.65"/>
+    <polygon points="204,72 214,72 138,218 128,218" fill="url(#ta-deep-facet)"/>
+
+    <!-- A Left Diagonal Pillar (Interlocked with T) -->
+    <polygon points="264,22 296,68 192,218 152,218" fill="url(#ta-silver)"/>
+    <polygon points="264,22 278,42 172,218 152,218" fill="#BFFBFF" opacity="0.5"/>
+    <polygon points="296,68 304,80 202,218 192,218" fill="url(#ta-deep-facet)"/>
+
+    <!-- A Right Diagonal Pillar & Inner Apex -->
+    <polygon points="282,92 344,218 302,218 260,130" fill="url(#ta-cyan-main)"/>
+    <polygon points="282,92 294,116 315,218 302,218" fill="url(#ta-deep-facet)" opacity="0.45"/>
+
+    <!-- A Horizontal Precision Crossbar -->
+    <polygon points="222,162 292,162 302,186 208,186" fill="url(#ta-cyan-bright)"/>
+    <polygon points="208,186 302,186 296,194 214,194" fill="url(#ta-deep-facet)"/>
+  </g>
+</svg>

@@ -5,13 +5,13 @@ import { motion, AnimatePresence } from "motion/react";
 import { GithubRepo, getRepos } from "@/lib/github";
 import { manualProjects, Project } from "@/lib/projects";
 import { sound } from "@/lib/audio";
+import SpotlightCard from "@/components/ui/SpotlightCard";
 import {
   Search,
   X,
   ExternalLink,
   Star,
   GitFork,
-  Clock,
   Sparkles,
   Info,
   ArrowUpRight,
@@ -34,9 +34,7 @@ export default function Projects() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
 
-    // Fetch custom CMS projects & GitHub repos in parallel
     Promise.all([
       getRepos().catch(() => []),
       fetch("/api/owner-data").then((r) => r.json()).catch(() => null),
@@ -48,9 +46,8 @@ export default function Projects() {
         setRepoMap(map);
         setGithubRepos(repos);
         if (ownerData?.projects && Array.isArray(ownerData.projects)) {
-          // Keep only projects not already in manualProjects
           const extras = ownerData.projects.filter(
-            (p: Project) => !manualProjects.some((m) => m.id === p.id)
+            (p: Project) => !manualProjects.some((m) => m.id === p.id),
           );
           setCustomProjects(extras);
         }
@@ -64,7 +61,16 @@ export default function Projects() {
     };
   }, []);
 
-  // Merge manual projects with live GitHub stats
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && activeModalProject) {
+        setActiveModalProject(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeModalProject]);
+
   const allProjects = useMemo(() => {
     const combinedBase = [...manualProjects, ...customProjects];
     const list = combinedBase.map((p) => {
@@ -79,7 +85,6 @@ export default function Projects() {
       };
     });
 
-    // Automatically append any newly created public repos not in manual list
     githubRepos.forEach((repo) => {
       const exists = list.some((p) => p.repo.toLowerCase().endsWith(repo.name.toLowerCase()));
       if (!exists && repo.name !== "TanvirAhmmedCodes") {
@@ -104,7 +109,7 @@ export default function Projects() {
     });
 
     return list;
-  }, [repoMap, githubRepos]);
+  }, [repoMap, githubRepos, customProjects]);
 
   const categories = ["All", "AI & Healthcare", "AgriTech & IoT", "Systems & Web", "Learning & Tools"];
 
@@ -120,7 +125,6 @@ export default function Projects() {
       return matchCat && matchSearch;
     });
 
-    // Prioritize featured projects first, then manual order / stars
     return list.sort((a, b) => {
       if (a.featured && !b.featured) return -1;
       if (!a.featured && b.featured) return 1;
@@ -153,7 +157,9 @@ export default function Projects() {
           <div className="flex items-center gap-4">
             <span className="font-mono text-xs text-white/50 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[#00D9FF]" />
-              <span>{filteredProjects.length} Verified Repositories</span>
+              <span>
+                {loading ? "Syncing Repositories..." : `${filteredProjects.length} Verified Repositories`}
+              </span>
             </span>
             <a
               href="https://github.com/TanvirAhmmedCodes?tab=repositories"
@@ -170,7 +176,6 @@ export default function Projects() {
 
         {/* Filter Controls & Search */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-12">
-          {/* Category Tabs */}
           <div className="flex flex-wrap items-center gap-2">
             {categories.map((cat) => (
               <button
@@ -179,7 +184,7 @@ export default function Projects() {
                   sound.playClick();
                   setSelectedCategory(cat);
                 }}
-                className={`px-4 py-2 rounded-full text-xs font-mono uppercase tracking-wider transition-all duration-200 ${
+                className={`px-4 py-2 rounded-full text-xs font-mono uppercase tracking-wider transition-all duration-200 cursor-pointer ${
                   selectedCategory === cat
                     ? "bg-[#00D9FF] text-[#08090B] font-bold shadow-[0_0_15px_rgba(0,217,255,0.4)]"
                     : "bg-[#111418] text-white/60 hover:text-white hover:bg-white/[0.05] border border-white/5"
@@ -190,10 +195,10 @@ export default function Projects() {
             ))}
           </div>
 
-          {/* Search Box */}
           <div className="relative min-w-[280px]">
             <input
               type="text"
+              aria-label="Search projects, tags, or technologies"
               placeholder="Search projects, tags, tech..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -203,6 +208,7 @@ export default function Projects() {
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white text-xs"
               >
                 <X className="w-3.5 h-3.5" />
@@ -221,127 +227,124 @@ export default function Projects() {
             return (
               <motion.div
                 key={project.id}
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 28 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.5, delay: (index % 3) * 0.08 }}
-                whileHover={{ y: -4 }}
-                className="group relative rounded-2xl bg-[#111418] border border-white/[0.08] hover:border-[#00D9FF]/40 transition-all duration-300 flex flex-col justify-between overflow-hidden hover:shadow-[0_12px_35px_rgba(0,217,255,0.08)]"
+                transition={{ duration: 0.45, delay: (index % 3) * 0.07 }}
+                className="h-full"
               >
-                {/* Top Banner with index & category */}
-                <div className="p-6 pb-0">
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="font-display font-black text-2xl text-[#00D9FF] group-hover:scale-105 transition-transform">
-                      {indexStr}
-                    </span>
-                    <span className="px-3 py-1 rounded-full bg-[#08090B] border border-white/10 font-mono text-[10px] text-white/70 uppercase tracking-widest">
-                      {project.category}
-                    </span>
-                  </div>
-
-                  {/* Highlight pill if present */}
-                  {project.highlight && (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#00D9FF]/10 border border-[#00D9FF]/30 font-mono text-[10px] text-[#00D9FF] font-semibold mb-3">
-                      <Sparkles className="w-3 h-3" />
-                      <span>{project.highlight}</span>
+                <SpotlightCard className="group h-full rounded-2xl bg-[#111418] border border-white/[0.08] hover:border-[#00D9FF]/45 transition-all duration-300 flex flex-col justify-between hover:shadow-[0_14px_40px_rgba(0,217,255,0.1)]">
+                  <div className="p-6 pb-0">
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="font-display font-black text-2xl text-[#00D9FF] group-hover:scale-105 transition-transform">
+                        {indexStr}
+                      </span>
+                      <span className="px-3 py-1 rounded-full bg-[#08090B] border border-white/10 font-mono text-[10px] text-white/70 uppercase tracking-widest">
+                        {project.category}
+                      </span>
                     </div>
-                  )}
 
-                  {/* Title & Tagline */}
-                  <h3 className="font-display font-black text-xl text-white group-hover:text-[#00D9FF] transition-colors mb-2">
-                    {project.title}
-                  </h3>
-                  <p className="font-mono text-xs text-white/50 mb-4 line-clamp-1">
-                    {project.tagline}
-                  </p>
-
-                  {/* Description */}
-                  <p className="text-sm text-[#A7ABB3] font-light leading-relaxed mb-6 line-clamp-3">
-                    {project.description}
-                  </p>
-
-                  {/* Technology Tags */}
-                  <div className="flex flex-wrap gap-1.5 mb-6">
-                    {project.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-2.5 py-1 rounded-md bg-[#08090B] border border-white/5 text-[11px] font-mono text-white/60"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Footer Bar with Language, GitHub Stars/Forks & Action Links */}
-                <div className="px-6 py-4 bg-[#08090B]/60 border-t border-white/5 flex items-center justify-between text-xs font-mono">
-                  <div className="flex items-center gap-3 text-white/50">
-                    <span className="flex items-center gap-1.5 text-white/70 font-semibold">
-                      <span className="w-2 h-2 rounded-full bg-[#00D9FF]" />
-                      {project.language}
-                    </span>
-
-                    <span className="flex items-center gap-1 text-white/40" title="GitHub Stars">
-                      <Star className="w-3 h-3 text-[#00D9FF]/80 fill-[#00D9FF]/20" />
-                      <span>{stars}</span>
-                    </span>
-
-                    {forks > 0 && (
-                      <span className="flex items-center gap-1 text-white/40" title="GitHub Forks">
-                        <GitFork className="w-3 h-3 text-white/40" />
-                        <span>{forks}</span>
-                      </span>
+                    {project.highlight && (
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#00D9FF]/10 border border-[#00D9FF]/30 font-mono text-[10px] text-[#00D9FF] font-semibold mb-3">
+                        <Sparkles className="w-3 h-3" />
+                        <span>{project.highlight}</span>
+                      </div>
                     )}
+
+                    <h3 className="font-display font-black text-xl text-white group-hover:text-[#00D9FF] transition-colors mb-2">
+                      {project.title}
+                    </h3>
+                    <p className="font-mono text-xs text-white/50 mb-4 line-clamp-1">
+                      {project.tagline}
+                    </p>
+
+                    <p className="text-sm text-[#A7ABB3] font-light leading-relaxed mb-6 line-clamp-3">
+                      {project.description}
+                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 mb-6">
+                      {project.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2.5 py-1 rounded-md bg-[#08090B] border border-white/5 text-[11px] font-mono text-white/60"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {project.demo && (
+                  <div className="px-6 py-4 bg-[#08090B]/60 border-t border-white/5 flex items-center justify-between text-xs font-mono">
+                    <div className="flex items-center gap-3 text-white/50">
+                      <span className="flex items-center gap-1.5 text-white/70 font-semibold">
+                        <span className="w-2 h-2 rounded-full bg-[#00D9FF]" />
+                        {project.language}
+                      </span>
+
+                      <span className="flex items-center gap-1 text-white/40" title="GitHub Stars">
+                        <Star className="w-3 h-3 text-[#00D9FF]/80 fill-[#00D9FF]/20" />
+                        <span>{stars}</span>
+                      </span>
+
+                      {forks > 0 && (
+                        <span className="flex items-center gap-1 text-white/40" title="GitHub Forks">
+                          <GitFork className="w-3 h-3 text-white/40" />
+                          <span>{forks}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {project.demo && (
+                        <a
+                          href={project.demo}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            sound.playClick();
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#00D9FF]/40 text-[#00D9FF] hover:bg-[#00D9FF] hover:text-[#08090B] transition-all duration-200"
+                          title="Live Demo"
+                        >
+                          <span>DEMO</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
                       <a
-                        href={project.demo}
+                        href={project.repo}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => {
                           e.stopPropagation();
                           sound.playClick();
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#00D9FF]/40 text-[#00D9FF] hover:bg-[#00D9FF] hover:text-[#08090B] transition-all duration-200"
-                        title="Live Demo"
+                        className="p-1.5 rounded text-white/60 hover:text-white transition-colors"
+                        title="View GitHub Repository"
+                        aria-label={`View ${project.title} on GitHub`}
                       >
-                        <span>DEMO</span>
-                        <ExternalLink className="w-3 h-3" />
+                        <GithubIcon className="w-4 h-4" />
                       </a>
-                    )}
-                    <a
-                      href={project.repo}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        sound.playClick();
-                      }}
-                      className="p-1.5 rounded text-white/60 hover:text-white transition-colors"
-                      title="View GitHub Repository"
-                    >
-                      <GithubIcon className="w-4 h-4" />
-                    </a>
-                    <button
-                      onClick={() => {
-                        sound.playClick();
-                        setActiveModalProject(project);
-                      }}
-                      className="p-1.5 rounded text-white/60 hover:text-[#00D9FF] transition-colors"
-                      title="Inspect Details"
-                    >
-                      <Info className="w-4 h-4" />
-                    </button>
+                      <button
+                        onClick={() => {
+                          sound.playClick();
+                          setActiveModalProject(project);
+                        }}
+                        className="p-1.5 rounded text-white/60 hover:text-[#00D9FF] transition-colors cursor-pointer"
+                        title="Inspect Details"
+                        aria-label={`Inspect ${project.title} details`}
+                      >
+                        <Info className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
+                </SpotlightCard>
               </motion.div>
             );
           })}
         </div>
 
-        {/* View All / Show Less Curated Projects Toggle */}
+        {/* View All / Show Less Toggle */}
         {filteredProjects.length > INITIAL_VISIBLE_COUNT && searchQuery.trim() === "" && (
           <div className="mt-14 flex flex-col items-center justify-center">
             <button
@@ -370,7 +373,7 @@ export default function Projects() {
             </p>
           </div>
         )}
-        {/* Empty state when no projects match filter */}
+
         {filteredProjects.length === 0 && (
           <div className="text-center py-20 border border-white/5 rounded-2xl bg-[#111418]">
             <p className="font-mono text-sm text-white/50">No projects match your filter or search query.</p>
@@ -379,7 +382,7 @@ export default function Projects() {
                 setSelectedCategory("All");
                 setSearchQuery("");
               }}
-              className="mt-4 px-4 py-2 rounded-full bg-[#00D9FF] text-[#08090B] font-mono text-xs font-bold"
+              className="mt-4 px-4 py-2 rounded-full bg-[#00D9FF] text-[#08090B] font-mono text-xs font-bold cursor-pointer"
             >
               Reset Filters
             </button>
@@ -390,11 +393,18 @@ export default function Projects() {
       {/* PROJECT INSPECTION MODAL */}
       <AnimatePresence>
         {activeModalProject && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6 bg-black/85 backdrop-blur-md">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6 bg-black/85 backdrop-blur-md"
+            onClick={() => setActiveModalProject(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeModalProject.title}
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              onClick={(e) => e.stopPropagation()}
               className="relative w-full max-w-2xl bg-[#111418] border border-[#00D9FF]/40 rounded-2xl p-6 md:p-8 shadow-[0_0_50px_rgba(0,217,255,0.2)] overflow-hidden"
             >
               <div className="flex items-start justify-between pb-4 border-b border-white/10 mb-6">
@@ -414,7 +424,8 @@ export default function Projects() {
                     sound.playClick();
                     setActiveModalProject(null);
                   }}
-                  className="p-2 rounded-lg bg-[#08090B] border border-white/10 text-white/60 hover:text-white"
+                  aria-label="Close project modal"
+                  className="p-2 rounded-lg bg-[#08090B] border border-white/10 text-white/60 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -433,7 +444,9 @@ export default function Projects() {
                 {activeModalProject.highlight && (
                   <div className="p-3.5 rounded-xl bg-[#00D9FF]/10 border border-[#00D9FF]/30 font-mono text-xs text-[#00D9FF] flex items-center gap-2">
                     <Sparkles className="w-4 h-4" />
-                    <span><strong>Recognition:</strong> {activeModalProject.highlight}</span>
+                    <span>
+                      <strong>Recognition:</strong> {activeModalProject.highlight}
+                    </span>
                   </div>
                 )}
 

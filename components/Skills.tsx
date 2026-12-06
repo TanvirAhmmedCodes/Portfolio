@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { skills } from "@/lib/config";
 import TechIcon from "@/components/ui/TechIcon";
+import SpotlightCard from "@/components/ui/SpotlightCard";
 import { Cpu, Code2, Globe, Database, Wrench, Sparkles } from "lucide-react";
 
 export default function Skills() {
@@ -65,44 +66,44 @@ export default function Skills() {
             return (
               <motion.div
                 key={group.label}
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 28 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: idx * 0.08 }}
-                className={`rounded-2xl bg-[#111418] border border-white/[0.08] p-8 flex flex-col justify-between hover:border-[#00D9FF]/40 transition-all duration-300 shadow-lg ${
-                  idx === 4 ? "md:col-span-2 lg:col-span-2" : ""
-                }`}
+                className={idx === 4 ? "md:col-span-2 lg:col-span-2" : ""}
               >
-                <div>
-                  <div className="font-mono text-[10px] text-[#00D9FF] uppercase tracking-[0.25em] mb-2 flex items-center gap-2">
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{group.label}</span>
-                  </div>
-                  <p className="font-mono text-xs text-white/40 mb-6">
-                    {group.description}
-                  </p>
+                <SpotlightCard className="h-full rounded-2xl bg-[#111418] border border-white/[0.08] p-8 flex flex-col justify-between hover:border-[#00D9FF]/45 transition-all duration-300 shadow-lg">
+                  <div>
+                    <div className="font-mono text-[10px] text-[#00D9FF] uppercase tracking-[0.25em] mb-2 flex items-center gap-2">
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{group.label}</span>
+                    </div>
+                    <p className="font-mono text-xs text-white/40 mb-6">
+                      {group.description}
+                    </p>
 
-                  <div className="flex flex-wrap gap-2.5">
-                    {group.items.map((tech) => (
-                      <div
-                        key={tech}
-                        className="group/item flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#08090B] border border-white/5 hover:border-[#00D9FF]/40 transition-all duration-200"
-                      >
-                        <div className="w-5 h-5 flex items-center justify-center text-white/60 group-hover/item:text-[#00D9FF] transition-colors">
-                          <TechIcon name={tech} className="w-4 h-4" />
+                    <div className="flex flex-wrap gap-2.5">
+                      {group.items.map((tech) => (
+                        <div
+                          key={tech}
+                          className="group/item flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#08090B] border border-white/5 hover:border-[#00D9FF]/50 hover:-translate-y-0.5 transition-all duration-200"
+                        >
+                          <div className="w-5 h-5 flex items-center justify-center text-white/60 group-hover/item:text-[#00D9FF] transition-colors">
+                            <TechIcon name={tech} className="w-4 h-4" />
+                          </div>
+                          <span className="font-mono text-xs text-white/80 group-hover/item:text-white transition-colors">
+                            {tech}
+                          </span>
                         </div>
-                        <span className="font-mono text-xs text-white/80 group-hover/item:text-white transition-colors">
-                          {tech}
-                        </span>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <div className="pt-6 mt-6 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-white/40">
-                  <span>Domain verified</span>
-                  <span className="text-[#00D9FF]">Active use</span>
-                </div>
+                  <div className="pt-6 mt-6 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-white/40">
+                    <span>{group.items.length} Technologies</span>
+                    <span className="text-[#00D9FF]">Active use</span>
+                  </div>
+                </SpotlightCard>
               </motion.div>
             );
           })}
