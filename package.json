@@ -1,18 +1,15 @@
 {
-  "name": "app",
-  "version": "0.1.0",
+  "name": "tanvir-portfolio",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@radix-ui/react-dialog": "^1.3.1",
-    "@radix-ui/react-select": "^2.4.1",
-    "@radix-ui/react-tabs": "^1.2.1",
-    "@radix-ui/react-toast": "^1.3.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.68.0",
     "motion": "^14.9.1",

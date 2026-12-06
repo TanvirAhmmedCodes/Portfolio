@@ -1,6 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
+# Dependencies
 /node_modules
 /.pnp
 .pnp.*
@@ -10,58 +8,66 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
-
-# next.js
+# Next.js & Build outputs
 /.next/
 /out/
+/build/
+/dist/
 
-# production
-/build
+# Testing & Coverage
+/coverage/
+.nyc_output/
 
-# misc
-.DS_Store
-*.pem
+# Environment variables (NEVER commit secrets or API keys)
+.env
+.env*.local
+.env.development
+.env.production
+.env.test
+!.env.example
+
+# Debug & Logs
 *.log
-.claude/
-
-# Design reference files, working frames, and raw assets
-/Images/
-/References/
-/scratch/
-*.bin
-*.mp4
-*.mp3
-
-# Temporary captures and test images
-*shot*.png
-*crop*.png
-*test*.*
-all_sections.png
-
-# Unused boilerplate assets
-/public/logo.jpg
-/public/logo.png
-/public/file.svg
-/public/globe.svg
-/public/next.svg
-/public/vercel.svg
-/public/window.svg
-
-# debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# environment variables (NEVER commit secrets or API keys)
-.env*
-!.env.example
-
-# vercel
-.vercel
-
-# typescript
+# TypeScript & Caches
 *.tsbuildinfo
 next-env.d.ts
+.eslintcache
+.cache/
+.turbo/
+
+# Deployment & Hosting
+.vercel/
+.netlify/
+
+# Operating System & Editor Metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Security Certificates & Keys
+*.pem
+*.key
+*.crt
+
+# Temporary working files & local captures
+/tmp/
+/scratch/
+/References/
+/Images/
+*.tmp
+*.bak
+*shot*.png
+*crop*.png
+*test*.*
+all_sections.png
