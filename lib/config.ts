@@ -66,6 +66,35 @@ export const achievements: Achievement[] = [
     description:
       "Selected as Semi-Finalist for developing Asclepius Medical Intelligence - a privacy-first, local-first medical AI supporting English and Bengali for rural healthcare accessibility.",
   },
+
+  {
+    id: "ai-talent-hunt-2026",
+    index: "03",
+    title: "Champion",
+    year: "2026",
+    event: "AI Talent Hunt (Junior Level)",
+    organizer: "Artificial Intelligence Club, BUBT",
+    project: "AI Talent Hunt (Junior Level)",
+    category: "Artificial Intelligence",
+    badge: "Champion · AI",
+    reward: "Champion Award & Certificate",
+    description:
+      "Secured the Champion title in the Junior Level of AI Talent Hunt 2026 organized by the Artificial Intelligence Club, BUBT, demonstrating strong problem-solving and applied AI fundamentals.",
+  },
+  {
+    id: "escape-room-challenge-2026",
+    index: "04",
+    title: "1st Runner-Up",
+    year: "2026",
+    event: "Escape Room Challenge",
+    organizer: "Data Science & Engineering Club, BUBT",
+    project: "Escape Room Challenge",
+    category: "Analytical & Logical Problem Solving",
+    badge: "Tech Challenge",
+    reward: "1st Runner-Up Award & Certificate",
+    description:
+      "Awarded 1st Runner-Up in the Escape Room Challenge 2026 organized by the Data Science & Engineering Club, BUBT, showcasing analytical thinking, logical deduction, and teamwork under time pressure.",
+  },
 ];
 
 export const skills = {
